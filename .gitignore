@@ -3,3 +3,10 @@ frontend/node_modules/
 dist/
 .env
 .env.local
+# Python virtual environment
+ai-service/venv/
+ai-service/.venv/
+
+# Python cache files
+ai-service/__pycache__/
+*.pyc
