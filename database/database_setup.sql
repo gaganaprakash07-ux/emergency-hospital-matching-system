@@ -343,3 +343,28 @@ SELECT
     h.available_icu_beds
 FROM hospitals h
 ORDER BY h.hospital_id;
+-- ==========================================
+-- PATIENTS TABLE
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS public.patients (
+    patient_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    patient_name VARCHAR(150) NOT NULL,
+    age INTEGER,
+    gender VARCHAR(20),
+    phone VARCHAR(20),
+    patient_location TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CHECK (age IS NULL OR age BETWEEN 0 AND 120)
+);
+
+-- Connect patients with emergency referrals
+
+ALTER TABLE public.emergency_referrals
+ADD COLUMN IF NOT EXISTS patient_id INTEGER;
+
+ALTER TABLE public.emergency_referrals
+ADD CONSTRAINT emergency_referrals_patient_id_fkey
+FOREIGN KEY (patient_id)
+REFERENCES public.patients(patient_id)
+ON DELETE SET NULL;
