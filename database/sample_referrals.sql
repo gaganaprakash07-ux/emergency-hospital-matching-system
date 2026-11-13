@@ -30,7 +30,7 @@ VALUES
 (
     'Road Accident',
     'High',
-    'Orthopaedics',
+    'Orthopedics',
     TRUE,
     TRUE,
     'KR Puram, Bengaluru',
