@@ -73,16 +73,24 @@ WITH eligible_hospitals AS (
     JOIN public.hospitals h
         ON h.hospital_id = hs.hospital_id
 
-    WHERE
+        WHERE
         h.hospital_status IN ('Available', 'Limited')
 
+        AND EXISTS (
+            SELECT 1
+            FROM public.doctors d
+            WHERE d.hospital_id = h.hospital_id
+              AND LOWER(d.speciality_name) = LOWER(er.required_specialist)
+              AND d.availability_status = 'Available'
+        )
+
         AND (
-            er.icu_required = FALSE
+            COALESCE(er.icu_required, FALSE) = FALSE
             OR h.available_icu_beds > 0
         )
 
         AND (
-            er.special_equipment_required = FALSE
+            COALESCE(er.special_equipment_required, FALSE) = FALSE
             OR (
                 h.equipment_status = 'Listed'
                 AND EXISTS (
@@ -93,6 +101,7 @@ WITH eligible_hospitals AS (
                 )
             )
         )
+
 ),
 
 ranked_matches AS (
