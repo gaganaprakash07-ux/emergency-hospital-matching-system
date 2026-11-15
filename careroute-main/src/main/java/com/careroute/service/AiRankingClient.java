@@ -32,7 +32,7 @@ public class AiRankingClient {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Value("${ai.service.url:http://localhost:5000/api/ai/rank}")
+    @Value("${ai.service.url:http://localhost:8000/api/v1/rank}")
     private String aiServiceUrl;
 
     @Value("${ai.service.enabled:true}")
