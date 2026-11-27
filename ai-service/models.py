@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any, Union
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class Coordinates(BaseModel):
@@ -24,9 +24,9 @@ class PatientInput(BaseModel):
 class HospitalBase(BaseModel):
     id: Union[int, str]
     name: str
-    address: str
-    lat: float
-    lng: float
+    address: Optional[str] = Field(default="Bengaluru", description="Hospital street address")
+    lat: Optional[float] = Field(default=12.9719, description="Latitude")
+    lng: Optional[float] = Field(default=77.6011, description="Longitude")
     phone: Optional[str] = "0800000000"
     beds: int = Field(default=0, description="Available ICU beds")
     specialties: List[str] = Field(default_factory=list, description="Medical specialties available")
@@ -68,5 +68,10 @@ class MatchResponse(BaseModel):
 
 
 class JavaRankRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     patient: PatientInput
-    candidate_hospitals: Optional[List[HospitalBase]] = None
+    candidate_hospitals: Optional[List[HospitalBase]] = Field(
+        default=None,
+        alias="candidateHospitals"
+    )

@@ -1,10 +1,13 @@
 """
 Emergency Hospital Matching and Multi-Criteria Ranking Algorithm
 Implements MCDA (Multi-Criteria Decision Analysis) combining clinical capability,
-resource availability, and geographic travel time.
+resource availability, and geographic travel time, boosted by scikit-learn ML model.
 """
+import os
 import math
 from typing import List, Optional, Tuple
+import joblib
+import pandas as pd
 from models import (
     PatientInput,
     HospitalBase,
@@ -13,6 +16,62 @@ from models import (
     TriageAssessment,
     Coordinates
 )
+
+_ml_artifact = None
+
+
+def get_ml_pipeline():
+    global _ml_artifact
+    if _ml_artifact is None:
+        model_path = os.path.join(os.path.dirname(__file__), "models", "acceptance_model.joblib")
+        if os.path.exists(model_path):
+            try:
+                _ml_artifact = joblib.load(model_path)
+            except Exception:
+                _ml_artifact = False
+        else:
+            _ml_artifact = False
+    return _ml_artifact if _ml_artifact is not False else None
+
+
+def predict_ml_acceptance(
+    hospital: HospitalBase,
+    patient: PatientInput,
+    triage: TriageAssessment,
+    distance_km: Optional[float],
+    eta: Optional[int]
+) -> Optional[float]:
+    artifact = get_ml_pipeline()
+    if not artifact:
+        return None
+    try:
+        urgency_map = {"Low": 1, "Moderate": 2, "High": 3, "Critical": 4}
+        u_val = urgency_map.get(patient.urgency, 3)
+
+        req_spec = (patient.specialist or "").strip().lower()
+        h_specs = [s.strip().lower() for s in hospital.specialties]
+        spec_match = 1 if (req_spec in h_specs or req_spec == "not sure") else 0
+
+        doc_duty = 1 if hospital.doctorAvailable else 0
+        equip_op = 1 if hospital.equipment else 0
+        icu_rat = min(1.0, max(0.0, hospital.beds / 10.0))
+        dist = distance_km if distance_km is not None else 8.0
+        travel = eta if eta is not None else int(dist * 2.2 + 3)
+
+        df = pd.DataFrame([{
+            "urgency": u_val,
+            "specialty_match": spec_match,
+            "doctor_on_duty": doc_duty,
+            "equipment_operational": equip_op,
+            "icu_ratio": icu_rat,
+            "distance_km": dist,
+            "travel_time_mins": travel
+        }])
+
+        prob = artifact["pipeline"].predict_proba(df)[0, 1]
+        return round(float(prob) * 100, 1)
+    except Exception:
+        return None
 
 
 def haversine_distance(coord1: Coordinates, coord2: Coordinates) -> float:
@@ -222,6 +281,20 @@ def rank_hospitals(
 
         # Final score bounded to [0, 99]
         final_score = int(round(max(0.0, min(99.0, raw_composite))))
+
+        # Machine Learning Scikit-Learn Acceptance Predictor
+        ml_prob = predict_ml_acceptance(hospital, patient, triage, distance_km, eta)
+        if ml_prob is not None:
+            blended_score = int(round(0.70 * final_score + 0.30 * ml_prob))
+            final_score = max(0, min(99, blended_score))
+            cap_reasons.append(f"🤖 Scikit-Learn Model Acceptance Confidence: {ml_prob:.0f}%")
+
+        # Strict Clinical Safety Constraints (override any statistical score)
+        if patient.icu == "Yes" and hospital.beds == 0:
+            final_score = min(final_score, 38)
+
+        if patient.equipment == "Required" and not hospital.equipment:
+            final_score = min(final_score, 42)
 
         # Distance reason
         if distance_km is not None and eta is not None:

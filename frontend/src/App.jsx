@@ -42,19 +42,6 @@ const sampleHospitals = [
   },
   {
     id: 3,
-    name: "GreenCross General Hospital",
-    address: "Wilson Garden, Bengaluru",
-    lat: 12.9538,
-    lng: 77.5984,
-    phone: "08023456781",
-    beds: 0,
-    specialties: ["General Surgery"],
-    doctorAvailable: false,
-    equipment: true,
-    status: "Limited"
-  },
-  {
-    id: 4,
     name: "NorthStar Emergency Centre",
     address: "Vasanth Nagar, Bengaluru",
     lat: 12.9892,
@@ -65,6 +52,19 @@ const sampleHospitals = [
     doctorAvailable: true,
     equipment: false,
     status: "Available"
+  },
+  {
+    id: 4,
+    name: "GreenCross General Hospital",
+    address: "Wilson Garden, Bengaluru",
+    lat: 12.9538,
+    lng: 77.5984,
+    phone: "08023456781",
+    beds: 0,
+    specialties: ["General Surgery"],
+    doctorAvailable: false,
+    equipment: true,
+    status: "Limited"
   }
 ];
 
@@ -271,6 +271,19 @@ export default function App() {
     );
   }, [referrals]);
 
+  useEffect(() => {
+    if (!MOCK_MODE && API_URL) {
+      fetch(`${API_URL}/api/referrals`)
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          if (Array.isArray(data) && data.length > 0) {
+            setReferrals(data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
   function updateForm(event) {
     setForm(current => ({
       ...current,
@@ -363,7 +376,7 @@ export default function App() {
     );
   }
 
-  function createReferral(hospital) {
+  async function createReferral(hospital) {
     if (
       !form.patientName.trim() ||
       !form.age ||
@@ -374,6 +387,42 @@ export default function App() {
         "Please enter the patient's name, age, gender and phone number before requesting a referral."
       );
       return;
+    }
+
+    const payload = {
+      patientName: form.patientName,
+      age: parseInt(form.age, 10) || null,
+      gender: form.gender,
+      phone: form.phone,
+      hospitalId: hospital.id,
+      condition: form.condition,
+      urgency: form.urgency,
+      specialist: form.specialist,
+      icuRequired: form.icu === "Yes",
+      specialEquipmentRequired: form.equipment === "Required",
+      location: form.location || (patientLocation ? `${patientLocation.lat.toFixed(5)}, ${patientLocation.lng.toFixed(5)}` : "Unknown location"),
+      patientLatitude: patientLocation?.lat || null,
+      patientLongitude: patientLocation?.lng || null
+    };
+
+    if (!MOCK_MODE && API_URL) {
+      try {
+        const response = await fetch(`${API_URL}/api/referrals`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          const savedReferral = await response.json();
+          setReferrals(current => [savedReferral, ...current]);
+          setPage("referrals");
+          setNotice(`Referral ${savedReferral.id} created and recorded in database!`);
+          return;
+        }
+      } catch (err) {
+        console.warn("Backend referral creation failed, falling back to local mode:", err.message);
+      }
     }
 
     const referral = {
@@ -397,7 +446,7 @@ export default function App() {
     setPage("referrals");
 
     setNotice(
-      "Demo referral created. No real hospital has been contacted."
+      "Demo referral created. (Local fallback mode)"
     );
   }
 

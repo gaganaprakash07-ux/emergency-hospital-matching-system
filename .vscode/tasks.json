@@ -1,0 +1,44 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Run AI Matching Service (Python :8000)",
+      "type": "shell",
+      "command": "cd ai-service; .\\venv\\Scripts\\activate; python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "group": "careroute"
+      }
+    },
+    {
+      "label": "2. Run Backend (Spring Boot :8080)",
+      "type": "shell",
+      "command": "cd careroute-main; .\\mvnw.cmd spring-boot:run",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "group": "careroute"
+      }
+    },
+    {
+      "label": "3. Run Frontend (React Vite :5173)",
+      "type": "shell",
+      "command": "cd frontend; npm run dev",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "new",
+        "group": "careroute"
+      }
+    },
+    {
+      "label": "Run All Services (Batch)",
+      "type": "shell",
+      "command": ".\\run_all.bat",
+      "problemMatcher": []
+    }
+  ]
+}

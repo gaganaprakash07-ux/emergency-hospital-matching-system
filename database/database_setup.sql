@@ -117,7 +117,7 @@ CREATE TABLE emergency_referrals (
 
     hospital_id INTEGER,
 
-    referral_status VARCHAR(20) DEFAULT 'Pending',
+    referral_status VARCHAR(50) DEFAULT 'Pending',
 
     rejection_reason TEXT,
 
@@ -131,7 +131,7 @@ CREATE TABLE emergency_referrals (
 
     CHECK (
         referral_status IN
-        ('Pending', 'Accepted', 'Rejected', 'Completed')
+        ('Pending', 'Pending confirmation', 'Accepted', 'Accepted (demo)', 'Rejected', 'Rejected (demo)', 'Completed', 'Alternative hospital being contacted')
     ),
 
     CHECK (
@@ -368,3 +368,23 @@ ADD CONSTRAINT emergency_referrals_patient_id_fkey
 FOREIGN KEY (patient_id)
 REFERENCES public.patients(patient_id)
 ON DELETE SET NULL;
+
+-- ==========================================
+-- REFERRAL STATUS HISTORY (AUDIT TRAIL)
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS public.referral_status_history (
+    history_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    referral_id INTEGER NOT NULL,
+    previous_status VARCHAR(50),
+    new_status VARCHAR(50) NOT NULL,
+    notes TEXT,
+    changed_by VARCHAR(100) DEFAULT 'SYSTEM',
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (referral_id)
+        REFERENCES public.emergency_referrals(referral_id)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_history_referral
+ON public.referral_status_history(referral_id);

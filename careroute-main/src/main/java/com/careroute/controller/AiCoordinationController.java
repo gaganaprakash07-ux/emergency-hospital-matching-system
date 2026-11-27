@@ -20,7 +20,7 @@ public class AiCoordinationController {
     private final ReferralMatchRepository matchRepository;
     private final RestTemplate restTemplate = new RestTemplate();
 
-    @Value("${ai.service.url:http://localhost:5000/api/ai/rank}")
+    @Value("${ai.service.url:http://localhost:8000/api/v1/rank}")
     private String aiServiceUrl;
 
     public AiCoordinationController(EmergencyReferralRepository referralRepository,
@@ -36,7 +36,7 @@ public class AiCoordinationController {
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> checkAiHealth() {
         Map<String, Object> response = new HashMap<>();
-        String healthUrl = aiServiceUrl.replace("/api/ai/rank", "/health");
+        String healthUrl = aiServiceUrl.replace("/api/v1/rank", "/health").replace("/api/ai/rank", "/health");
         try {
             Map<?, ?> result = restTemplate.getForObject(healthUrl, Map.class);
             response.put("status", "CONNECTED");

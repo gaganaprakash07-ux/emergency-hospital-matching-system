@@ -56,15 +56,17 @@ public class AiRankingClient {
             patientData.put("condition", patientRequest.getCondition());
             patientData.put("urgency", patientRequest.getUrgency());
             patientData.put("specialist", patientRequest.getSpecialist());
-            patientData.put("icuRequired", patientRequest.isIcuRequired());
-            patientData.put("equipmentRequired",
-                    patientRequest.isEquipmentRequired());
+            patientData.put("icu", patientRequest.isIcuRequired() ? "Yes" : "No");
+            patientData.put("equipment", patientRequest.isEquipmentRequired() ? "Required" : "Not required");
+            if (patientRequest.getLocation() != null) {
+                patientData.put("location", patientRequest.getLocation());
+            }
 
             if (patientRequest.getPatientLocation() != null) {
-                patientData.put("latitude",
-                        patientRequest.getPatientLocation().getLat());
-                patientData.put("longitude",
-                        patientRequest.getPatientLocation().getLng());
+                Map<String, Object> coords = new HashMap<>();
+                coords.put("lat", patientRequest.getPatientLocation().getLat());
+                coords.put("lng", patientRequest.getPatientLocation().getLng());
+                patientData.put("patientLocation", coords);
             }
 
             payload.put("patient", patientData);
@@ -76,26 +78,22 @@ public class AiRankingClient {
 
                 Map<String, Object> hospitalData = new HashMap<>();
 
-                hospitalData.put("hospitalId", hospital.getId());
-                hospitalData.put("hospitalName", hospital.getName());
-                hospitalData.put("availableIcuBeds",
-                        hospital.getAvailableIcuBeds());
-                hospitalData.put("totalIcuBeds",
-                        hospital.getTotalIcuBeds());
-                hospitalData.put("doctorAvailable",
-                        hospital.getDoctorAvailable());
-                hospitalData.put("equipmentAvailable",
-                        hospital.getEquipment());
-                hospitalData.put("specialties",
-                        hospital.getSpecialties());
-                hospitalData.put("status", hospital.getStatus());
-                hospitalData.put("distanceKm", hospital.getDistance());
-                hospitalData.put("travelTimeMinutes",
-                        hospital.getTravelTimeMinutes());
+                hospitalData.put("id", hospital.getId());
+                hospitalData.put("name", hospital.getName() != null ? hospital.getName() : "Hospital " + hospital.getId());
+                hospitalData.put("address", hospital.getAddress() != null ? hospital.getAddress() : "Bengaluru");
+                hospitalData.put("lat", hospital.getLat() != null ? hospital.getLat() : 12.9716);
+                hospitalData.put("lng", hospital.getLng() != null ? hospital.getLng() : 77.5946);
+                hospitalData.put("phone", hospital.getPhone() != null ? hospital.getPhone() : "0800000000");
+                hospitalData.put("beds", hospital.getBeds() != null ? hospital.getBeds() : (hospital.getAvailableIcuBeds() != null ? hospital.getAvailableIcuBeds() : 0));
+                hospitalData.put("specialties", hospital.getSpecialties() != null ? hospital.getSpecialties() : java.util.Collections.emptyList());
+                hospitalData.put("doctorAvailable", Boolean.TRUE.equals(hospital.getDoctorAvailable()));
+                hospitalData.put("equipment", Boolean.TRUE.equals(hospital.getEquipment()));
+                hospitalData.put("status", hospital.getStatus() != null ? hospital.getStatus() : "Available");
 
                 hospitalList.add(hospitalData);
             }
 
+            payload.put("candidate_hospitals", hospitalList);
             payload.put("candidateHospitals", hospitalList);
 
             // Send request to Python AI service
@@ -143,7 +141,10 @@ public class AiRankingClient {
 
                 Map<String, Object> aiRec = rankedList.get(i);
 
-                Object hospitalIdValue = aiRec.get("hospitalId");
+                Object hospitalIdValue = aiRec.get("id");
+                if (hospitalIdValue == null) {
+                    hospitalIdValue = aiRec.get("hospitalId");
+                }
 
                 if (!(hospitalIdValue instanceof Number)) {
                     continue;
@@ -159,32 +160,46 @@ public class AiRankingClient {
                     continue;
                 }
 
-                Object scoreValue = aiRec.get("predictedScore");
-                Object confidenceValue = aiRec.get("confidence");
+                Object scoreValue = aiRec.get("score");
+                if (scoreValue == null) {
+                    scoreValue = aiRec.get("predictedScore");
+                }
 
                 if (scoreValue instanceof Number) {
                     original.setScore(
                             ((Number) scoreValue).intValue());
                 }
 
+                Object confidenceValue = aiRec.get("confidence");
                 if (confidenceValue instanceof Number) {
                     original.setAiConfidence(
                             ((Number) confidenceValue).doubleValue());
                 }
 
+                Object reasonsObj = aiRec.get("match_reasons");
+                if (reasonsObj == null) {
+                    reasonsObj = aiRec.get("decisionFactors");
+                }
+
                 List<String> reasons =
                         objectMapper.convertValue(
-                                aiRec.get("decisionFactors"),
+                                reasonsObj,
                                 new TypeReference<List<String>>() {}
                         );
 
                 if (reasons != null && !reasons.isEmpty()) {
+                    original.setMatchReasons(new ArrayList<>(reasons));
+                    original.setAiFeatureBreakdown(new ArrayList<>(reasons));
+                }
 
-                    if (original.getMatchReasons() != null) {
-                        original.getMatchReasons().addAll(0, reasons);
-                    }
+                Object distValue = aiRec.get("distance");
+                if (distValue instanceof Number) {
+                    original.setDistance(((Number) distValue).doubleValue());
+                }
 
-                    original.setAiFeatureBreakdown(reasons);
+                Object etaValue = aiRec.get("eta_minutes");
+                if (etaValue instanceof Number) {
+                    original.setTravelTimeMinutes(((Number) etaValue).intValue());
                 }
 
                 original.setIsAiPredicted(true);

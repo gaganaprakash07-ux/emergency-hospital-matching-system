@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  ai-service:
+    build: ./ai-service
+    container_name: careroute-ai
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  backend:
+    build: ./careroute-main
+    container_name: careroute-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - AI_SERVICE_URL=http://ai-service:8000/api/v1/rank
+      - DB_URL=${DB_URL:-jdbc:postgresql://localhost:5432/careroute}
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+    depends_on:
+      - ai-service
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: careroute-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
