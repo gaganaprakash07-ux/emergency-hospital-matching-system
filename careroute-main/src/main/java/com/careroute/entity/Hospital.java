@@ -3,8 +3,8 @@ package com.careroute.entity;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "hospitals")
@@ -59,15 +59,15 @@ public class Hospital {
 
     @OneToMany(mappedBy = "hospital", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnoreProperties("hospital")
-    private List<HospitalSpeciality> specialities = new ArrayList<>();
+    private Set<HospitalSpeciality> specialities = new HashSet<>();
 
     @OneToMany(mappedBy = "hospital", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnoreProperties("hospital")
-    private List<Doctor> doctors = new ArrayList<>();
+    private Set<Doctor> doctors = new HashSet<>();
 
     @OneToMany(mappedBy = "hospital", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnoreProperties("hospital")
-    private List<HospitalEquipment> equipmentList = new ArrayList<>();
+    private Set<HospitalEquipment> equipmentList = new HashSet<>();
 
     public Hospital() {}
 
@@ -102,10 +102,10 @@ public class Hospital {
     public void setHospitalStatus(String hospitalStatus) { this.hospitalStatus = hospitalStatus; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-    public List<HospitalSpeciality> getSpecialities() { return specialities; }
-    public void setSpecialities(List<HospitalSpeciality> specialities) { this.specialities = specialities; }
-    public List<Doctor> getDoctors() { return doctors; }
-    public void setDoctors(List<Doctor> doctors) { this.doctors = doctors; }
-    public List<HospitalEquipment> getEquipmentList() { return equipmentList; }
-    public void setEquipmentList(List<HospitalEquipment> equipmentList) { this.equipmentList = equipmentList; }
+    public Set<HospitalSpeciality> getSpecialities() { return specialities; }
+    public void setSpecialities(Set<HospitalSpeciality> specialities) { this.specialities = specialities; }
+    public Set<Doctor> getDoctors() { return doctors; }
+    public void setDoctors(Set<Doctor> doctors) { this.doctors = doctors; }
+    public Set<HospitalEquipment> getEquipmentList() { return equipmentList; }
+    public void setEquipmentList(Set<HospitalEquipment> equipmentList) { this.equipmentList = equipmentList; }
 }

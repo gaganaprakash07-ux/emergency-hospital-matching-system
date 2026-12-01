@@ -13,6 +13,7 @@ public class HospitalResponseDto {
     private String city;
     private String state;
     private String phone;
+    private String pincode;
     private Double lat;
     private Double lng;
     private Integer beds;
@@ -58,6 +59,8 @@ public class HospitalResponseDto {
     public void setState(String state) { this.state = state; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    public String getPincode() { return pincode; }
+    public void setPincode(String pincode) { this.pincode = pincode; }
     public Double getLat() { return lat; }
     public void setLat(Double lat) { this.lat = lat; }
     public Double getLng() { return lng; }
@@ -106,9 +109,4 @@ public class HospitalResponseDto {
     public void setAiConfidence(Double aiConfidence) { this.aiConfidence = aiConfidence; }
     public List<String> getAiFeatureBreakdown() { return aiFeatureBreakdown; }
     public void setAiFeatureBreakdown(List<String> aiFeatureBreakdown) { this.aiFeatureBreakdown = aiFeatureBreakdown; }
-
-    public void setPincode(String pincode) {
-        
-        throw new UnsupportedOperationException("Unimplemented method 'setPincode'");
-    }
 }
