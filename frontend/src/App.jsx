@@ -897,14 +897,15 @@ export default function App() {
                 const accepted = referral.status === "Accepted (demo)";
                 const rejected = referral.status === "Rejected (demo)";
                 const patient = referral.patient || {};
+                const hospital = referral.hospital || {};
 
                 return (
                   <article className="referral-card" key={referral.id}>
                     <div className="referral-card-top">
                       <div>
                         <p className="eyebrow">REFERRAL {referral.id}</p>
-                        <h3>{referral.hospital.name}</h3>
-                        <p>{referral.hospital.address}</p>
+                        <h3>{hospital.name || "Unknown hospital"}</h3>
+                        <p>{hospital.address || ""}</p>
                       </div>
 
                       <span className={`status ${
