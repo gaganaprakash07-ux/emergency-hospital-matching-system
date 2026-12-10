@@ -222,7 +222,22 @@ function HospitalCard({
     </article>
   );
 }
+const formatReferralDate = (createdAt) => {
+  if (!createdAt) return "Date unavailable";
 
+  const hasTimezone = /Z|[+-]\d{2}:\d{2}$/i.test(createdAt);
+  const dateValue = hasTimezone ? createdAt : `${createdAt}Z`;
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Date unavailable";
+  }
+
+  return date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata"
+  });
+};
 export default function App() {
   const [page, setPage] = useState("matching");
 
@@ -922,10 +937,10 @@ export default function App() {
                     <div className="referral-meta">
                       <span><Activity size={14} /> {referral.condition}</span>
                       <span><Stethoscope size={14} /> {referral.specialist}</span>
-                      <span><Clock size={14} /> {new Date(referral.createdAt).toLocaleString()}</span>
+                      <span><Clock size={14} /> {formatReferralDate(referral.createdAt)}</span>
                     </div>
 
-                    {accepted && (
+                    {accepted && ( 
                       <div className="accepted-contact-section">
                         <div className="accepted-heading">
                           <CheckCircle2 size={20} />
